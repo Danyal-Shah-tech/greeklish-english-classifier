@@ -5,3 +5,4 @@ praw
 beautifulsoup4
 requests
 joblib
+matplotlib

@@ -1,109 +1,61 @@
-# CodeX_AI_Technical_Assesment
-This repository contains a Python-based solution for the Al Developer Technical Assessment, classifying sentences as "Greeklish" (Greek in Latin characters) or "English" using scraped data and Logistic Regression.
+# Greeklish vs English sentence classifier
 
-## Project Structure
-- `main.ipynb`: Combined script for scraping, preprocessing, training, and evaluation.
-- `model/`: Directory with trained model (`greeklish_classifier.pkl`) and vectorizer (`tfidf_vectorizer.pkl`).
-- `initial_dataset.csv`: Raw scraped data.
-- `preprocessed_sentences.csv`: Processed dataset.
-- `requirements.txt`: Dependencies list.
-- `Documentation.pdf`: Detailed project explanation.
+Detects whether a short sentence is **Greeklish** (Greek written in Latin characters, e.g. *"den eixa ellinika sto kinito mou"*) or **English**. Built as a technical assessment for an AI developer role: scrape real forum text, clean it, train a classifier and evaluate it.
 
-## Setting Up the Development Environment
+Greeklish is a *romanised* language, the same kind of problem as **Roman Urdu**: there is no standard spelling, numbers stand in for letters (`8` for θ) and writers mix in English. That makes it a useful testbed for my research interest in NLP for code-mixed and romanised text.
 
-### Prerequisites
-- Python 3.8+
-- Google Colab (recommended) or local environment
-- Reddit API credentials (client ID, secret)
+![Confusion matrix](results/confusion_matrix.png)
 
-### Dependencies
+## Results
 
-Install required packages:
+Reproduced with `python evaluate.py` (stratified 80/20 split, seed 42).
 
-    pip install -r requirements.txt
+| | Precision | Recall | F1 |
+|---|---:|---:|---:|
+| English | 0.897 | 1.000 | 0.945 |
+| Greeklish | 1.000 | 0.909 | 0.952 |
+| **Overall** | | | **Accuracy 0.949 · macro F1 0.949** |
 
+Test set: 177 sentences (78 English, 99 Greeklish), from 885 cleaned sentences in total.
 
-Running the Scripts
+## Error analysis
 
-1. Scraping, Preprocessing, Training, and Evaluation
-   
-In Colab:
+All 9 errors are Greeklish sentences predicted as English ([`results/errors.csv`](results/errors.csv)). They fall into three groups:
 
-Open main.ipynb in a Colab notebook.
+- **Very short or slang Greeklish:** `fantazese pragmata`, `ponai e`, `karkinaki`, `omfg paiiiiiiin`. Two or three words give word-level TF-IDF too little signal, and stretched spellings like *paiiiiiiin* are unseen tokens.
+- **Code-mixed text:** `pliz mathe anaptuksh paragrafwn` mixes an English-style word (*pliz*) with Greeklish.
+- **Label noise from scraping:** `jpeg`, `httpspreview`, `itaiedpmcpfa` and `great legal mind` are not Greeklish at all. They were labelled Greeklish because of the forum they came from.
 
-Update Reddit API credentials in scrape_reddit and scrape_reddit_sentences:
+**What I would change next:** keep digits (in Greeklish `8` often means θ, so deleting it loses signal and turns URLs into tokens like *httpspreview*), character n-grams (more robust to creative spelling), filtering URLs, file names and non-words before labelling, and a human-checked test set so noisy labels don't distort the scores.
 
-client_id='YOUR_CLIENT_ID'
+## How it works
 
-client_secret='YOUR_SECRET'
+1. **Data collection** (`main.ipynb`): scrape Greek forum posts (Greeklish) and English text, then split them into sentences.
+2. **Preprocessing:** lowercase, remove every non-letter character (punctuation, digits, URL symbols), remove English stopwords. Output: `preprocessed_dataset.csv`.
+3. **Model:** TF-IDF (5,000 word features) + logistic regression.
+4. **Evaluation:** `evaluate.py` retrains the same pipeline and writes metrics, a confusion matrix and the misclassified sentences.
 
-user_agent='GreeklishScraper/0.0.1
+## Repository
 
+| File | Contents |
+|---|---|
+| `main.ipynb` | Full pipeline: scraping, preprocessing, training, evaluation (original Colab notebook) |
+| `evaluate.py` | Reproducible training + evaluation script |
+| `Raw_dataset.csv` | Scraped sentences before cleaning |
+| `preprocessed_dataset.csv` | Cleaned sentences with labels (885 rows) |
+| `model/` | Saved classifier and TF-IDF vectorizer from the notebook |
+| `results/` | Metrics, confusion matrix and errors from `evaluate.py` |
+| `Documentation.pdf` | Write-up submitted with the assessment |
 
-2. Create a model/ directory: !mkdir model.
-   
-Run the script:
+## Run
 
-Outputs: initial_dataset.csv
-preprocessed_sentences.csv
-model.zip.
+```sh
+python -m pip install -r requirements.txt
+python evaluate.py
+```
 
+The notebook was written for Google Colab and reads files from `/content/`. Change those paths to run it locally.
 
-Locally:
+## Data note
 
-Update file paths in main.py (e.g., replace Colab files.download with local saves).
-
-Run: python main.py.
-
-Notes:
-
-Scraping: Requires internet access and Reddit API setup. 
-
-YouTube scraping may need adjustment (e.g., API or Selenium) for dynamic content.
-
-Data: Targets ~600 sentences (300 per class), expanded to 904 after splitting.
-
-## Testing the Trained Classifier
-
-Steps
-
-1- Load Model and Vectorizer:
-
-    import joblib
-
-    model = joblib.load('model/greeklish_classifier.pkl')
-
-    vectorizer = joblib.load('model/tfidf_vectorizer.pkl')
-
-
-2- Define Preprocessing:
-
-3- Predict:
-
-    def predict_text(text):
-
-        processed_text = preprocess_text(text)
-        prediction = model.predict(vectorizer.transform([processed_text]))[0]
-        return prediction
-
-    print(predict_text("ti kaneis"))  # Output: greeklish
-    print(predict_text("Hello, how are you?"))  # Output: English
-
-    Example Output
-
-    "ti kaneis" → "greeklish"
-    "Hello, how are you?" → "English"
-
-## Troubleshooting
-
-NLTK Errors: Ensure punkt and stopwords are downloaded.
-
-Reddit API Issues: Verify credentials and rate limits.
-
-YouTube Scraping: If empty, use YouTube Data API or Selenium.
-
-Model Not Found: Check model/ contains .pkl files.
-
-## Author
-
-Danyal Shah - Developed for Al Developer Technical Assessment, April 2025.
+Text was scraped from public forums for this assessment. Scraped labels are noisy (see error analysis), so treat the scores as indicative rather than a benchmark.
