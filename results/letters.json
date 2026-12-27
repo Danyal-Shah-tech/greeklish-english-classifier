@@ -1,0 +1,27 @@
+{
+  "rows": 876,
+  "test_rows": 176,
+  "right": 170,
+  "accuracy": 0.9659,
+  "macro_f1": 0.9656,
+  "confusion": [
+    [
+      77,
+      0
+    ],
+    [
+      6,
+      93
+    ]
+  ],
+  "five_fold_accuracy": [
+    0.9773,
+    0.9771,
+    0.9543,
+    0.9771,
+    0.9771
+  ],
+  "five_fold_mean": 0.9726,
+  "chat_rows": 60,
+  "chat_right": 60
+}
