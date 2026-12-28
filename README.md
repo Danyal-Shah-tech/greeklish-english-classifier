@@ -1,74 +1,83 @@
-# Greeklish vs English sentence classifier
+<img src="docs/logo.svg" width="72" alt="">
 
-Detects whether a short sentence is **Greeklish** (Greek written in Latin characters, e.g. *"den eixa ellinika sto kinito mou"*) or **English**. Built as a technical assessment for an AI developer role: scrape real forum text, clean it, train a classifier and evaluate it.
+# Tonos
 
-Greeklish is a *romanised* language, the same kind of problem as **Roman Urdu**: there is no standard spelling, numbers stand in for letters (`8` for θ) and writers mix in English. That makes it a useful testbed for my research interest in NLP for code-mixed and romanised text.
+Type Greek with English letters, get it back in proper Greek, with every accent.
 
-**[Try it in your browser](https://danyal-shah-tech.github.io/greek-or-english.html)**: the second model below is small enough to run on the page itself, so nothing you type is sent anywhere.
+**[Try it: tonos-greek.vercel.app](https://tonos-greek.vercel.app)**
 
-## Results
+![A message in Greeklish on a sheet of paper, next to an open tin with the same message in Greek](docs/home.webp)
 
-Two models, same sentences, same 80/20 split (seed 42).
+*Tonos* (τόνος) is the Greek word for the accent on a word. It also means tuna, which is why the accents are fish.
 
-| | Looks at | Forum sentences it had never seen | Five-fold mean | 60 everyday messages |
-|---|---|---:|---:|---:|
-| `evaluate.py` | whole words | 168 of 177 (94.9%) | | |
-| `letters.py` | runs of 1 to 4 letters | 170 of 176 (96.6%) | 97.3% | 60 of 60 |
+Greeks often text in **Greeklish**, Greek written with Latin letters. There is no agreed spelling. "I want", θέλω, can be `thelo` by sound, `8elw` by look or `uelv` by where the keys are. Going back to proper Greek means working out the letters, the spelling (five ways to write the sound "i"), the accents and which words are really English.
 
-The second model reads letter patterns (`th`, `ous`, `ksi`) instead of whole words, keeps digits (`8` often means θ) and drops links. The counts differ by one because it also removes duplicates after cleaning.
+## How good is it?
 
-**What the first test hid.** The scraped English comes mostly from encyclopedia pages, so a letter model trained on it alone called "i love pizza" Greek. It now also trains on common words of both languages and on made-up phrases of them, with the Greek words spelled in Latin letters the ways people type them (`thelo`, `thelw`, `8elo`). Those phrases never enter the test. `words/chat.csv` holds 60 everyday messages, 30 in each language, written only to check this.
+Researchers at the Athens University of Economics and Business collected real Greeklish and had several people write out each message in Greek ([Toumazatos et al., 2024](https://aclanthology.org/2024.lrec-main.1330/)). This is the share of words that come out differently from what those people wrote. A wrong accent, capital or full stop counts as a wrong word. Lower is better.
 
-![Confusion matrix](results/confusion_matrix.png)
+| | Comments on a sports site (100) | Messages to a TV show's chatbot (126) |
+|---|---:|---:|
+| **Tonos** | **13.6%** | **16.2%** |
+| GPT-4, shown 6 examples | 18.4% | 22.7% |
+| All Greek to Me, the best-known converter | 24.5% | 30.5% |
+| ByT5, the paper's best fine-tuned model | 26.0% | 38.2% |
+| One person against the others | 13 to 16% | 9 to 11% |
 
-The matrix shows the first model.
-
-## Error analysis
-
-**`letters.py`:** all 6 errors are labelled Greeklish and predicted English, and none of them is really Greek: `true that`, `ummm`, `org`, `omfg the paiiiiiiin`, another line of English slang and a piece of an image link ([`results/letters_errors.csv`](results/letters_errors.csv)). What is left is label noise.
-
-**`evaluate.py`:** all 9 errors are Greeklish sentences predicted as English ([`results/errors.csv`](results/errors.csv)). They fall into three groups:
-
-- **Very short or slang Greeklish:** `fantazese pragmata`, `ponai e`, `karkinaki`, `omfg paiiiiiiin`. Two or three words give word-level TF-IDF too little signal, and stretched spellings like *paiiiiiiin* are unseen tokens.
-- **Code-mixed text:** `pliz mathe anaptuksh paragrafwn` mixes an English-style word (*pliz*) with Greeklish.
-- **Label noise from scraping:** `jpeg`, `httpspreview`, `itaiedpmcpfa` and `great legal mind` are not Greeklish at all. They were labelled Greeklish because of the forum they came from.
-
-**What came out of this:** the first three ideas from this list (keep digits, use letter patterns, remove links before labelling) became `letters.py`. Still to do: a test set checked by hand, so noisy labels don't distort the scores.
+- The other scores come from the paper, so GPT-4 is the 2024 one. Newer models may do better.
+- None of these 226 messages were used to build or tune Tonos. A third set from the same paper was used for tuning, and there it gets 16.6%.
+- My scoring gives the paper's own numbers back for the systems whose answers they published.
+- It is still wrong about one word in seven by this strict count. It marks the words it is unsure of, and any word can be changed with a tap.
 
 ## How it works
 
-1. **Data collection** (`main.ipynb`): scrape Greek forum posts (Greeklish) and English text, then split them into sentences.
-2. **Preprocessing:** lowercase, remove every non-letter character (punctuation, digits, URL symbols), remove English stopwords. Output: `preprocessed_dataset.csv`.
-3. **Model:** TF-IDF (5,000 word features) + logistic regression.
-4. **Evaluation:** `evaluate.py` retrains the same pipeline and writes metrics, a confusion matrix and the misclassified sentences.
-5. **Letter model:** `letters.py` trains, tests and exports the smaller model that runs in the browser.
+Everything in `engine/tonos/` is written from scratch in Python and NumPy. There is no neural network.
 
-## Repository
+1. **Sounds** (`sounds.py`). A Greek word and everything people might type for it share a sound key: `skhnh`, `skini` and σκηνή are all `SKINI`. Finding the candidates among 318,000 words is one lookup.
+2. **Habits** (`habits.py`). How likely is someone to type ω as `w`, `o` or `v`? The engine keeps three sets of habits (by sound, by look, by keys) and learned them from 504 forum posts without any translations, by reading them, counting, and reading them again.
+3. **Neighbours** (`words.py`). Which word tends to follow which, from 926,000 word pairs. That's how `ti` becomes τι in one place and τη in another.
+4. **The best path** (`sentence.py`). An exact search over all readings of the sentence, once per habit. Running it forwards and backwards also gives a chance for every single word.
+5. **New words** (`letters.py`). A name no list has is spelled letter by letter from what usually follows what in Greek, keeping the rule that the accent falls on one of the last three syllables.
 
-| File | Contents |
+A typical message takes about 40 ms.
+
+## What's in the repo
+
+| Folder | |
 |---|---|
-| `main.ipynb` | Full pipeline: scraping, preprocessing, training, evaluation (original Colab notebook) |
-| `evaluate.py` | Reproducible training + evaluation script |
-| `letters.py` | Letter-pattern model: training, evaluation and export for the browser |
-| `words/` | Common English and Greek words, and the 60 everyday test messages |
-| `Raw_dataset.csv` | Scraped sentences before cleaning |
-| `preprocessed_dataset.csv` | Cleaned sentences with labels (885 rows) |
-| `model/` | Saved classifier and TF-IDF vectorizer from the notebook |
-| `results/` | Metrics, confusion matrix and errors from `evaluate.py` |
-| `Documentation.pdf` | Write-up submitted with the assessment |
+| `engine/` | The Python service: `tonos/` is the engine, `train/` rebuilds its data and takes the scores, `data/` is what it learned |
+| `web/` | The site: Next.js, TypeScript, Postgres for the optional accounts |
+| `web/art/` | Builds the tin, the lemon and the rest in three.js and saves them as pictures, so visitors don't download a 3D engine |
+| `classifier/` | Where this began: [a model that tells Greeklish from English](classifier/README.md), first built as a technical assessment |
 
-## Run
+Messages are worked out in memory and not stored, unless someone signs in and presses Keep.
+
+## Run it
+
+You need Python 3.13 and Node 24.
 
 ```sh
-python -m pip install -r requirements.txt
-python evaluate.py
-python letters.py --export model.json
+cd engine
+pip install -r requirements-dev.txt
+uvicorn main:app --port 8000
+
+cd ../web
+npm install
+npm run build && npm start      # http://localhost:3000
 ```
 
-The notebook was written for Google Colab and reads files from `/content/`. Change those paths to run it locally.
+For accounts, copy `web/.env.example` to `web/.env.local` and point it at any Postgres.
 
-## Data note
+```sh
+cd engine && pytest                       # the engine
+cd web && npm test && npm run e2e         # the site, on a desktop and a phone
 
-Text was scraped from public forums for this assessment. Scraped labels are noisy (see error analysis), so treat the scores as indicative rather than a benchmark.
+cd engine
+python -m train.build ../sources          # count words and pairs again (fetches the texts first)
+python -m train.learn                     # learn people's typing habits again
+python -m train.score ../sources          # take the scores above again
+```
 
-The word lists in `words/` come from [wordfreq](https://github.com/rspeer/wordfreq) by Robyn Speer, shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). I kept the 4,000 most common words of each language and removed offensive ones.
+## Licence
+
+The code is MIT. The files in `engine/data/` are counts from open texts and are shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). [DATA.md](DATA.md) lists every source. Typeface: [Commissioner](https://github.com/kosbarts/Commissioner), OFL.
