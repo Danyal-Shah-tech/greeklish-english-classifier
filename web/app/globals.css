@@ -320,6 +320,8 @@ button {
   height: calc(100% - 48px);
   padding: calc(34px * var(--k)) calc(30px * var(--k)) calc(24px * var(--k));
   border: 0 solid transparent;
+  border-radius: calc(62px * var(--k));
+  background: #fff; /* seen for a moment, until the picture arrives */
   border-image: url('/table/tin.webp') 350 330 fill / calc(175px * var(--k)) calc(165px * var(--k)) / calc(100px * var(--k)) calc(90px * var(--k));
   transition: --peel 0.95s cubic-bezier(0.5, 0, 0.2, 1);
 }
@@ -447,6 +449,8 @@ button {
   place-items: center;
   padding: calc(64px * var(--k)) calc(56px * var(--k));
   border: 0 solid transparent;
+  border-radius: calc(50px * var(--k));
+  background: #da3027;
   border-image: url('/table/lid.webp') 160 fill / calc(80px * var(--k));
   clip-path: inset(0 0 calc(var(--peel) * 100%) 0);
   pointer-events: none;

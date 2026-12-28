@@ -4,7 +4,7 @@
     "messages": 100,
     "words": 13.58,
     "letters": 5.31,
-    "ms_per_message": 51.7,
+    "ms_per_message": 53.5,
     "people_differ": [
       12.69,
       15.65
@@ -29,7 +29,7 @@
     "messages": 126,
     "words": 16.18,
     "letters": 7.56,
-    "ms_per_message": 9.5,
+    "ms_per_message": 12.2,
     "people_differ": [
       8.91,
       11.03
@@ -54,7 +54,7 @@
     "messages": 113,
     "words": 16.56,
     "letters": 8.99,
-    "ms_per_message": 61.2,
+    "ms_per_message": 65.5,
     "people_differ": [
       16.32,
       19.37

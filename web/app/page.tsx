@@ -1,8 +1,12 @@
+import { preload } from 'react-dom';
+
 import { Scores } from '@/components/Scores';
 import { Table } from '@/components/Table';
 import { Ways } from '@/components/Ways';
 
 export default function Home() {
+  // The styles name these pictures, and browsers read styles late. Asking early means the tin is there from the start.
+  for (const name of ['tin', 'lid', 'roll']) preload(`/table/${name}.webp`, { as: 'image', fetchPriority: name === 'roll' ? 'low' : 'high' });
   return (
     <main>
       <Table heading={<h1>Write Greeklish. Get proper Greek.</h1>} />

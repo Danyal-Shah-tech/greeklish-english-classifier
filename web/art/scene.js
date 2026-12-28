@@ -6,7 +6,7 @@ const M = {
   steel: new THREE.MeshPhysicalMaterial({ color: '#cfd6df', roughness: 0.2, metalness: 1 }),
   brass: new THREE.MeshPhysicalMaterial({ color: '#e3b860', roughness: 0.25, metalness: 1 }),
   enamel: new THREE.MeshPhysicalMaterial({ color: '#f1f4fa', roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.3 }),
-  red: new THREE.MeshPhysicalMaterial({ color: '#cf1d10', roughness: 0.55, specularIntensity: 0.18, envMapIntensity: 0.3 }),
+  red: new THREE.MeshPhysicalMaterial({ color: '#b0170c', roughness: 0.55, specularIntensity: 0.18, envMapIntensity: 0.3 }),
   peel: new THREE.MeshPhysicalMaterial({ color: '#f7b500', roughness: 0.6, clearcoat: 0.35, clearcoatRoughness: 0.4 }),
   olive: new THREE.MeshPhysicalMaterial({ color: '#4d5a1d', roughness: 0.22, clearcoat: 0.9, clearcoatRoughness: 0.12 }),
   pip: new THREE.MeshPhysicalMaterial({ color: '#f3ead0', roughness: 0.4 }),

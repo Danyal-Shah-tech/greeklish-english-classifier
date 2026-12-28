@@ -39,6 +39,7 @@ SMALL_WORD = -6.0  # log share of words like το, για and δεν
 EVERYDAY = -13.0  # log share of a word met about twice in a million
 STRAY = -7.0  # a second accent with no small word after it
 ASKING = frozenset({"πως", "που"})  # how and where take an accent when they open a question
+UNASKED = -8.0
 
 LEANS = frozenset("μου σου του της μας σας τους το τα τον την τη τες τις με σε".split())
 SHORT = {
@@ -151,7 +152,7 @@ class Engine:
         words = self.words
         steps = [self._step((Reading("", words.start, 0.0),), slots[0])]
         if question and len(slots) > 1:
-            steps[0] += np.fromiter((-3.0 if r.text in ASKING else 0.0 for r in slots[0]), float, len(slots[0]))[None, :]
+            steps[0] += np.fromiter((UNASKED if r.text in ASKING else 0.0 for r in slots[0]), float, len(slots[0]))[None, :]
         steps += [self._step(a, b) for a, b in pairwise(slots)]
         steps.append(self._step(slots[-1], (Reading("", words.end, 0.0),)))
         best, back = np.zeros(1), []
