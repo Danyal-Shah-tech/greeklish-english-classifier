@@ -4,7 +4,7 @@
 
 Type Greek with English letters, get it back in proper Greek, with every accent.
 
-**[Try it: tonos-greek.vercel.app](https://tonos-greek.vercel.app)**
+**[Try it: tonos-greek.vercel.app](https://tonos-greek.vercel.app)** · [How it reads, in plain words](https://danyal-shah.vercel.app/tonos.html)
 
 ![A message in Greeklish on a sheet of paper, next to an open tin with the same message in Greek](docs/home.webp)
 
@@ -39,7 +39,7 @@ Everything in `engine/tonos/` is written from scratch in Python and NumPy. There
 4. **The best path** (`sentence.py`). An exact search over all readings of the sentence, once per habit. Running it forwards and backwards also gives a chance for every single word.
 5. **New words** (`letters.py`). A name no list has is spelled letter by letter from what usually follows what in Greek, keeping the rule that the accent falls on one of the last three syllables.
 
-A typical message takes about 40 ms.
+A typical message takes about 40 ms. The words it is least sure of get a red fish: one word in ten on the test messages, and those hold two thirds of its mistakes.
 
 ## What's in the repo
 
